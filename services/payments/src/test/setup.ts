@@ -16,10 +16,7 @@ beforeAll(async () => {
     mongo = await MongoMemoryServer.create();
     const mongoUri = mongo.getUri();
 
-    await mongoose.connect(mongoUri, {
-        useNewUrlParser: true,
-        useUnifiedTopology: true
-    });
+    await mongoose.connect(mongoUri);
 });
 
 beforeEach(async () => {
@@ -56,5 +53,5 @@ global.signin = (id?: string) => {
     const base64 = Buffer.from(sessionJSON).toString('base64');
 
     // return a string thats the cookie with the encoded data
-    return [`express:sess=${base64}`];
+    return [`session=${base64}`];
 };

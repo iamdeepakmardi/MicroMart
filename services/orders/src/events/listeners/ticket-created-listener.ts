@@ -11,20 +11,11 @@ export class TicketCreatedListener extends Listener<TicketCreatedEvent> {
         const { id, title, price, version } = data;
 
         const ticket = Ticket.build({
+            id,
             title,
             price
         });
-        // We need to ensure we save the ID from the event, NOT generate a new one
-        // But our current build method just takes attrs. We need to modify build or set _id manually.
-        // Let's modify the document properties directly before save, or update the model.
-        // Actually, easiest way is to set _id in the document creation or use set.
-
-        // Wait, Ticket.build returns a hydration compatible doc.
-        // Mongoose allows providing _id. Let's update Ticket model or just cast.
-
-        // Better approach: modify Ticket model build to accept id.
-        // For now, let's try to assign it.
-        ticket.set({ _id: id, version });
+        ticket.set({ version });
 
         await ticket.save();
 
