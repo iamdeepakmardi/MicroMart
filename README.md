@@ -8,7 +8,7 @@ MicroMart is a production-realistic e-commerce backend designed to demonstrate h
 
 ## 🏗 Architecture Overview
 
-MicroMart follows a **Choreography-based SAGA pattern** for distributed transactions and uses an **API Gateway** for centralized request handling.
+MicroMart follows a **Choreography-based SAGA transaction pattern** using **NATS Streaming** for distributed event orchestration and an **API Gateway** for centralized request routing.
 
 ```mermaid
 graph TD
@@ -16,22 +16,29 @@ graph TD
     
     subgraph "Core Services"
         Gateway --> AuthSvc[Auth Service]
-        Gateway --> ProdSvc[Product Service]
+        Gateway --> CatalogSvc[Catalog Service]
         Gateway --> OrderSvc[Order Service]
         Gateway --> CartSvc[Cart Service]
+        Gateway --> PaymentSvc[Payments Service]
     end
     
-    subgraph "Infrastructure"
-        AuthSvc --> AuthDB[(PostgreSQL)]
-        ProdSvc --> ProdDB[(MongoDB)]
-        OrderSvc --> OrderDB[(PostgreSQL)]
+    subgraph "Infrastructure & Databases"
+        AuthSvc --> AuthDB[(MongoDB)]
+        CatalogSvc --> CatalogDB[(MongoDB)]
+        OrderSvc --> OrderDB[(MongoDB)]
         CartSvc --> CartDB[(Redis)]
+        PaymentSvc --> PaymentDB[(MongoDB)]
     end
     
-    subgraph "Message Bus"
-        OrderSvc <-->|Events| Bus[RabbitMQ / Redis PubSub]
-        CartSvc <-->|Events| Bus
-        ProdSvc <-->|Events| Bus
+    subgraph "Event Bus & Workers"
+        Bus[NATS Streaming]
+        ExpSvc[Expiration Service]
+        
+        OrderSvc <-->|Events| Bus
+        CatalogSvc <-->|Events| Bus
+        PaymentSvc <-->|Events| Bus
+        ExpSvc <-->|Events| Bus
+        ExpSvc -->|Delay Jobs| RedisQueue[(Redis / Bull)]
     end
 ```
 
@@ -40,25 +47,27 @@ graph TD
 ## 🚀 Key Engineering Challenges Solved
 
 ### 1. Distributed State Synchronization
-Managing a shopping cart across multiple sessions while ensuring eventual consistency with the Product service's inventory. Implemented using Redis for low-latency state and a background worker to sync state to the Order service during checkout.
+Managing a shopping cart across multiple sessions while ensuring low-latency state operations. Cart data is stored inside a highly-available **Redis** cache, allowing quick operations before checkout.
 
 ### 2. API Gateway Pattern
-Implemented a custom API Gateway to handle:
-- **JWT Authentication:** Centralized verification to offload work from downstream services.
-- **Dynamic Routing:** Routing requests based on path and method to the appropriate microservice.
-- **Rate Limiting:** Protecting services from burst traffic.
+Implemented a central **API Gateway** to handle routing based on paths and methods, acting as the single entrance point to protect the internal microservices structure:
+* `/api/users/*` -> Auth Service
+* `/api/products/*`, `/api/catalog/*` -> Catalog Service
+* `/api/orders/*` -> Orders Service
+* `/api/payments/*` -> Payments Service
+* `/api/cart/*` -> Cart Service
 
-### 3. Service Decoupling
-Each service owns its data store (Polyglot Persistence), ensuring that a failure in the Product DB does not take down the entire checkout flow (provided the Cart is already populated).
+### 3. Event-Driven Consistency (SAGA)
+Using NATS Streaming to broadcast events and manage order lifecycle phases (Created, Awaiting Payment, Complete, Cancelled) asynchronously, avoiding tight runtime coupling between services.
 
 ---
 
 ## 💻 Tech Stack
 
 - **Backend:** Node.js, TypeScript, Express
-- **Database:** PostgreSQL (Relational Data), MongoDB (Product Catalog), Redis (Session/Cart)
-- **Communication:** REST APIs, Asynchronous Eventing
-- **DevOps:** Docker, Docker Compose
+- **Database:** MongoDB (Auth, Catalog, Orders, Payments), Redis (Cart, Expiration Queue)
+- **Event Bus:** NATS Streaming
+- **DevOps & Monitoring:** Docker, Docker Compose, Prometheus, Grafana
 
 ---
 
@@ -71,23 +80,25 @@ cd MicroMart
 npm install
 ```
 
-### 2. Run with Docker
+### 2. Run Tests
+Ensure MongoDB is running locally (or via Docker), then execute:
+```bash
+npm test
+```
+
+### 3. Run with Docker Compose
 ```bash
 docker-compose up --build
 ```
 
-### 3. Access
-- Gateway: `http://localhost:3000`
-- Auth Service: `http://localhost:3001`
-- Product Service: `http://localhost:3002`
-
----
-
-## 🎯 Production Considerations
-
-- **Observability:** Structured logging per service for easier debugging in distributed traces.
-- **Resilience:** Circuit breakers implemented at the Gateway level to prevent cascading failures.
-- **Scalability:** Stateless services allow for horizontal scaling via Kubernetes or ECS.
+### 4. Port Mappings
+* **API Gateway (Main Entrypoint):** `http://localhost:3000`
+* **Auth Service:** `http://localhost:3006`
+* **Catalog Service:** `http://localhost:3001`
+* **Orders Service:** `http://localhost:3002`
+* **Payments Service:** `http://localhost:3003`
+* **Cart Service:** `http://localhost:3005`
+* **Grafana Dashboard:** `http://localhost:3004`
 
 ---
 

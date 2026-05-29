@@ -14,7 +14,7 @@ services:
       dockerfile: services/auth/Dockerfile
     container_name: micromart-auth
     ports:
-      - "3000:3000"
+      - "3006:3000"
     environment:
       - MONGODB_URI=mongodb://mongo:27017/auth
       - JWT_KEY=SU93R$3CRETKEY
@@ -113,6 +113,39 @@ services:
     depends_on:
       - mongo
       - nats
+
+  cart:
+    build:
+      context: .
+      dockerfile: services/cart/Dockerfile
+    container_name: micromart-cart
+    ports:
+      - "3005:3000"
+    environment:
+      - REDIS_HOST=redis
+      - JWT_KEY=SU93R$3CRETKEY
+    depends_on:
+      - redis
+
+  gateway:
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+    container_name: micromart-gateway
+    ports:
+      - "3000:3000"
+    environment:
+      - AUTH_SERVICE_URL=http://auth:3000
+      - CATALOG_SERVICE_URL=http://catalog:3000
+      - ORDERS_SERVICE_URL=http://orders:3000
+      - PAYMENTS_SERVICE_URL=http://payments:3000
+      - CART_SERVICE_URL=http://cart:3000
+    depends_on:
+      - auth
+      - catalog
+      - orders
+      - payments
+      - cart
 
   prometheus:
     image: prom/prometheus:latest
