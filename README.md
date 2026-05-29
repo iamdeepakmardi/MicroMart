@@ -77,21 +77,45 @@ Using NATS Streaming to broadcast events and manage order lifecycle phases (Crea
 ```bash
 git clone https://github.com/belikedeep/MicroMart.git
 cd MicroMart
-npm install
+bun install
 ```
 
-### 2. Run Tests
+### 2. Run with Hot-Reloading (Development)
+
+You can run the environment with hot-reloading using either **Local Workspace + Docker Infra** or **Fully Containerized Docker**.
+
+#### Option A: Local Development Setup (Recommended for speed)
+Runs database and message broker dependencies in Docker, while running Node/TS services locally under Bun with instant hot reloading.
+
+1. **Start infrastructure containers**:
+   ```bash
+   bun run infra
+   ```
+2. **Start all microservices concurrently** (in a new terminal):
+   ```bash
+   bun run dev
+   ```
+
+#### Option B: Docker Compose Development Setup
+Runs both infrastructure and microservices inside Docker containers with mounted host volumes and hot reloading.
+
+```bash
+docker compose -f docker-compose.dev.yml up --build
+```
+
+### 3. Run Production Build (Static Containerized)
+To build and run production-ready static containers (without hot-reloading):
+```bash
+docker compose up --build
+```
+
+### 4. Run Tests
 Ensure MongoDB is running locally (or via Docker), then execute:
 ```bash
 npm test
 ```
 
-### 3. Run with Docker Compose
-```bash
-docker-compose up --build
-```
-
-### 4. Port Mappings
+### 5. Port Mappings
 * **API Gateway (Main Entrypoint):** `http://localhost:3000`
 * **Auth Service:** `http://localhost:3006`
 * **Catalog Service:** `http://localhost:3001`
@@ -99,6 +123,14 @@ docker-compose up --build
 * **Payments Service:** `http://localhost:3003`
 * **Cart Service:** `http://localhost:3005`
 * **Grafana Dashboard:** `http://localhost:3004`
+
+---
+
+## 🎯 Production Considerations
+
+- **Observability:** Structured logging per service for easier debugging in distributed traces.
+- **Resilience:** Circuit breakers implemented at the Gateway level to prevent cascading failures.
+- **Scalability:** Stateless services allow for horizontal scaling via Kubernetes or ECS.
 
 ---
 

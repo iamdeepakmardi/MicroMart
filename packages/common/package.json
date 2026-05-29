@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "build": "tsc",
+    "dev": "tsc --watch",
     "clean": "rm -rf build",
     "pub": "git add . && git commit -m \"Updates to common\" && npm version patch && npm run build"
   },

@@ -4,6 +4,8 @@
   "description": "Build a scalable e-commerce platform using microservices architecture and Docker. The platform will handle various aspects of an online store, such as product catalog management, user authentication, shopping cart, payment processing, and order management. Each of these features will be implemented as separate microservices, allowing for independent development, deployment, and scaling.",
   "main": "index.js",
   "scripts": {
+    "infra": "docker compose up mongo redis nats prometheus grafana",
+    "dev": "dotenv -e .env -- concurrently -n \"common,auth,catalog,orders,payments,expiration\" -c \"gray,blue,green,magenta,yellow,cyan\" \"bun run --filter @micromart/common dev\" \"bun run --filter auth dev\" \"bun run --filter catalog dev\" \"bun run --filter orders dev\" \"bun run --filter payments dev\" \"bun run --filter expiration dev\"",
     "test": "jest --watchAll=false --runInBand --projects services/auth services/catalog services/orders services/payments services/cart",
     "prepare": "husky",
     "typecheck": "tsc --noEmit -p packages/common && tsc --noEmit -p services/auth && tsc --noEmit -p services/catalog && tsc --noEmit -p services/orders && tsc --noEmit -p services/payments && tsc --noEmit -p services/expiration && tsc --noEmit -p services/cart && tsc --noEmit -p services/gateway"
@@ -32,6 +34,8 @@
   "devDependencies": {
     "@commitlint/cli": "^20.5.3",
     "@commitlint/config-conventional": "^20.5.3",
+    "concurrently": "^10.0.0",
+    "dotenv-cli": "^11.0.0",
     "husky": "^9.1.7"
   }
 }

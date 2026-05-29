@@ -1,0 +1,166 @@
+version: "3.8"
+services:
+  mongo:
+    image: mongo
+    container_name: micromart-mongo-dev
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data_dev:/data/db
+
+  redis:
+    image: redis:alpine
+    container_name: micromart-redis-dev
+
+  nats:
+    image: nats-streaming:0.17.0
+    container_name: micromart-nats-dev
+    ports:
+      - 4222:4222
+      - 8222:8222
+    command:
+      [
+        "-p", "4222",
+        "-m", "8222",
+        "-hbi", "5s",
+        "-hbt", "5s",
+        "-hbf", "2",
+        "-SD",
+        "-cid", "micromart",
+      ]
+
+  common-watch:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: micromart-common-watch-dev
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/packages/common/node_modules
+    command: bun run --filter @micromart/common dev
+
+  auth:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: micromart-auth-dev
+    ports:
+      - "3000:3000"
+    environment:
+      - MONGODB_URI=mongodb://mongo:27017/auth
+      - JWT_KEY=SU93R$3CRETKEY
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/services/auth/node_modules
+    command: bun run --filter auth dev
+    depends_on:
+      - mongo
+
+  catalog:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: micromart-catalog-dev
+    ports:
+      - "3001:3000"
+    environment:
+      - MONGODB_URI=mongodb://mongo:27017/catalog
+      - JWT_KEY=SU93R$3CRETKEY
+      - NATS_CLIENT_ID=catalog
+      - NATS_URL=http://nats:4222
+      - NATS_CLUSTER_ID=micromart
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/services/catalog/node_modules
+    command: bun run --filter catalog dev
+    depends_on:
+      - mongo
+      - nats
+
+  orders:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: micromart-orders-dev
+    ports:
+      - "3002:3000"
+    environment:
+      - MONGODB_URI=mongodb://mongo:27017/orders
+      - JWT_KEY=SU93R$3CRETKEY
+      - NATS_CLIENT_ID=orders
+      - NATS_URL=http://nats:4222
+      - NATS_CLUSTER_ID=micromart
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/services/orders/node_modules
+    command: bun run --filter orders dev
+    depends_on:
+      - mongo
+      - nats
+
+  expiration:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: micromart-expiration-dev
+    environment:
+      - NATS_CLIENT_ID=expiration
+      - NATS_URL=http://nats:4222
+      - NATS_CLUSTER_ID=micromart
+      - REDIS_HOST=redis
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/services/expiration/node_modules
+    command: bun run --filter expiration dev
+    depends_on:
+      - nats
+      - redis
+
+  payments:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: micromart-payments-dev
+    ports:
+      - "3003:3000"
+    environment:
+      - MONGODB_URI=mongodb://mongo:27017/payments
+      - JWT_KEY=SU93R$3CRETKEY
+      - NATS_CLIENT_ID=payments
+      - NATS_URL=http://nats:4222
+      - NATS_CLUSTER_ID=micromart
+      - STRIPE_KEY=${STRIPE_KEY}
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/services/payments/node_modules
+    command: bun run --filter payments dev
+    depends_on:
+      - mongo
+      - nats
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: micromart-prometheus-dev
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: micromart-grafana-dev
+    ports:
+      - "3004:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    depends_on:
+      - prometheus
+
+volumes:
+  mongo_data_dev:

@@ -1,0 +1,23 @@
+FROM oven/bun:alpine
+
+WORKDIR /app
+
+# Copy root config files
+COPY package.json bun.lock tsconfig.json ./
+
+# Copy all packages/services package.json files to cache dependencies layer
+COPY packages/common/package.json ./packages/common/
+COPY services/auth/package.json ./services/auth/
+COPY services/catalog/package.json ./services/catalog/
+COPY services/orders/package.json ./services/orders/
+COPY services/payments/package.json ./services/payments/
+COPY services/expiration/package.json ./services/expiration/
+
+# Install dependencies (including devDependencies)
+RUN bun install
+
+# Copy the rest of the application code
+COPY . .
+
+# Default command (will be overridden in docker-compose.dev.yml)
+CMD ["bun", "run", "dev"]
