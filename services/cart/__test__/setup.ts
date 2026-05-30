@@ -15,6 +15,10 @@ class MockRedis {
         store[key] = value;
         return 'OK';
     }
+    async setex(key: string, ttl: number, value: string) {
+        store[key] = value;
+        return 'OK';
+    }
     async del(key: string) {
         delete store[key];
         return 1;
