@@ -2,6 +2,8 @@
 
 **Scalable E-Commerce Platform built with a Distributed Microservices Architecture.**
 
+👉 **Live Storefront Demo:** [micromart-fe.pages.dev](https://micromart-fe.pages.dev)
+
 MicroMart is a production-realistic e-commerce backend designed to demonstrate high availability, service decoupling, and resilient distributed state management.
 
 ---
@@ -66,7 +68,7 @@ Each service owns its data store (Polyglot Persistence), ensuring that a failure
 
 ### 1. Clone & Install
 ```bash
-git clone https://github.com/belikedeep/MicroMart.git
+git clone https://github.com/iamdeepakmardi/MicroMart.git
 cd MicroMart
 npm install
 ```
