@@ -14,11 +14,20 @@ export class OrderCancelledListener extends Listener<OrderCancelledEvent> {
         });
 
         if (!order) {
-            throw new Error('Order not found');
+            const existingOrder = await Order.findById(data.id);
+            if (existingOrder) {
+                try {
+                    existingOrder.set({ status: OrderStatus.Cancelled });
+                    await existingOrder.save();
+                } catch (err) {}
+            }
+            return msg.ack();
         }
 
-        order.set({ status: OrderStatus.Cancelled });
-        await order.save();
+        try {
+            order.set({ status: OrderStatus.Cancelled });
+            await order.save();
+        } catch (err) {}
 
         msg.ack();
     }
